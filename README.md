@@ -1,0 +1,23 @@
+# surge-geosite
+
+把 [v2fly/domain-list-community](https://github.com/v2fly/domain-list-community) 的每个分类转换成 Surge 的 DOMAIN-SET，每天更新一次，Surfboard 也能用。每个分类另有一张图标，可以给策略组用。
+
+## 用法
+
+```ini
+[Proxy Group]
+Netflix = select, Proxy, DIRECT, icon-url=https://cdn.jsdelivr.net/gh/totoqb/surge-geosite@release/icons/netflix.png
+
+[Rule]
+DOMAIN-SET,https://cdn.jsdelivr.net/gh/totoqb/surge-geosite@release/netflix.txt,Netflix
+```
+
+文件名就是分类名，全部分类见 [release 分支](https://github.com/totoqb/surge-geosite/tree/release)，图标见 [icons](icons)。
+
+## 说明
+
+- 数据取自 v2fly 每次发布附带的 `dlc.dat_plain.yml`，只换写法，不增减域名。
+- DOMAIN-SET 不能写正则，上游的正则规则（约 400 条）没有收录。
+- 域名列表的版权归 v2fly/domain-list-community 的贡献者所有，按 MIT 许可分发。
+- 图标都是 144×144 的 PNG，每个分类一张，文件名和分类名相同；`proxy`、`auto`、`global`、`final`、`china` 是给通用策略组用的。上游新加的分类先用拼图代替。
+- 图标取自各网站自己的图标，以及 [Koolson/Qure](https://github.com/Koolson/Qure)、[homarr-labs/dashboard-icons](https://github.com/homarr-labs/dashboard-icons)、[Vbaethon/HOMOMIX](https://github.com/Vbaethon/HOMOMIX)、[lige47/lige_icon](https://github.com/lige47/lige_icon)、[simple-icons](https://github.com/simple-icons/simple-icons)、[Tabler Icons](https://github.com/tabler/tabler-icons)，商标归各自的公司所有。

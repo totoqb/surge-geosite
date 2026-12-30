@@ -1,0 +1,55 @@
+name: build
+
+on:
+  push:
+    branches: [main]
+  schedule:
+    # 北京时间每天 02:17
+    - cron: "17 18 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: build
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: 下载 v2fly 最新发布的域名列表
+        run: |
+          base=https://github.com/v2fly/domain-list-community/releases/latest/download
+          curl -fsSLO --retry 3 "$base/dlc.dat_plain.yml"
+          curl -fsSL --retry 3 "$base/dlc.dat_plain.yml.sha256sum" | sha256sum -c
+
+      - name: 转换
+        run: |
+          mkdir out
+          awk -f convert.awk dlc.dat_plain.yml
+
+      - name: 检查结果，不对就不发布
+        run: |
+          test "$(ls out | wc -l)" -ge 1000
+          grep -qxF .google.com out/google.txt
+          grep -qxF .cn out/cn.txt
+
+      - name: 发布到 release 分支
+        env:
+          REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
+        run: |
+          cp -r icons README.md LICENSE out/
+          cd out
+          # 上游新加的分类还没有图标时先用拼图
+          for list in *.txt; do
+            icon="icons/${list%.txt}.png"
+            [ -e "$icon" ] || cp icons/puzzle.png "$icon"
+          done
+          git init -q -b release
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -qm "$(date -u +%F)"
+          git push -qf "$REMOTE" release
