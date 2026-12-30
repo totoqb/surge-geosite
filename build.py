@@ -3,7 +3,7 @@
 分类.txt         Surge 的 DOMAIN-SET，一行一个域名，前面带点的连同子域名
 clash/分类.yaml  同样的域名，Clash 的 rule-provider（behavior: domain）
 categories.json  分类 => 规则数 count、代表域名 domain、包含它的更大的分类 in
-domains.json     域名（写法和 DOMAIN-SET 一样）=> 在哪些分类里
+domains.json     域名（写法和 DOMAIN-SET 一样）=> 在哪些分类里，范围太大的分类也算
 icons/分类.png   还没有图标的分类用拼图
 icons.tar.gz     全部图标打成一个包
 """
@@ -17,7 +17,7 @@ from pathlib import Path
 
 OUT = Path("out")
 
-# 范围太大，不写进两份 JSON
+# 范围太大，不写进 categories.json
 TOO_LARGE = re.compile(r"private|cn|geolocation-.+|tld-.+")
 
 # 一个分类有这么多在另一个分类里，就算包含在它里面
@@ -46,14 +46,19 @@ def main_domain(name, rules):
     return min(domains, key=order, default=None)
 
 
-def describe(lists):
-    """categories.json 和 domains.json 的内容"""
+def index(lists):
+    """规则 => 在哪些分类里"""
     members = defaultdict(list)
     for name, rules in lists.items():
         for rule in rules:
             members[rule].append(name)
+    return members
+
+
+def describe(lists):
+    """categories.json 的内容"""
     shared = defaultdict(Counter)
-    for names in members.values():
+    for names in index(lists).values():
         for name in names:
             shared[name].update(names)
 
@@ -69,7 +74,7 @@ def describe(lists):
                 if len(lists[other]) > size and count >= size * CONTAINED
             ],
         }
-    return categories, {rule: names for rule, names in members.items() if not rule.startswith("~")}
+    return categories
 
 
 def write_json(name, data):
@@ -89,7 +94,8 @@ for name, rules in lists.items():
     if not icon.exists():
         shutil.copy("icons/puzzle.png", icon)
 
-categories, domains = describe({name: rules for name, rules in lists.items() if not TOO_LARGE.fullmatch(name)})
+categories = describe({name: rules for name, rules in lists.items() if not TOO_LARGE.fullmatch(name)})
+domains = {rule: names for rule, names in index(lists).items() if not rule.startswith("~")}
 write_json("categories.json", categories)
 write_json("domains.json", domains)
 with tarfile.open(OUT / "icons.tar.gz", "w:gz") as archive:
