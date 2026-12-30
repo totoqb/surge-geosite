@@ -5,11 +5,13 @@ clash/分类.yaml  同样的域名，Clash 的 rule-provider（behavior: domain�
 categories.json  分类 => 规则数 count、代表域名 domain、包含它的更大的分类 in
 domains.json     域名（写法和 DOMAIN-SET 一样）=> 在哪些分类里
 icons/分类.png   还没有图标的分类用拼图
+icons.tar.gz     全部图标打成一个包
 """
 
 import json
 import re
 import shutil
+import tarfile
 from collections import Counter, defaultdict
 from pathlib import Path
 
@@ -90,6 +92,9 @@ for name, rules in lists.items():
 categories, domains = describe({name: rules for name, rules in lists.items() if not TOO_LARGE.fullmatch(name)})
 write_json("categories.json", categories)
 write_json("domains.json", domains)
+with tarfile.open(OUT / "icons.tar.gz", "w:gz") as archive:
+    for icon in sorted((OUT / "icons").iterdir()):
+        archive.add(icon, icon.name)
 
 # 上游格式变了就在这里停下，不发布
 assert len(categories) > 1000 and ".google.com" in lists["google"] and ".cn" in lists["cn"]
