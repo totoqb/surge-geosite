@@ -26,27 +26,14 @@ jobs:
           curl -fsSL --retry 3 "$base/dlc.dat_plain.yml.sha256sum" | sha256sum -c
 
       - name: 转换
-        run: |
-          mkdir out
-          awk -f convert.awk dlc.dat_plain.yml
-
-      - name: 检查结果，不对就不发布
-        run: |
-          test "$(ls out | wc -l)" -ge 1000
-          grep -qxF .google.com out/google.txt
-          grep -qxF .cn out/cn.txt
+        run: python3 build.py
 
       - name: 发布到 release 分支
         env:
           REMOTE: https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}
         run: |
-          cp -r icons README.md LICENSE out/
+          cp README.md LICENSE out/
           cd out
-          # 上游新加的分类还没有图标时先用拼图
-          for list in *.txt; do
-            icon="icons/${list%.txt}.png"
-            [ -e "$icon" ] || cp icons/puzzle.png "$icon"
-          done
           git init -q -b release
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
